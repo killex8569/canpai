@@ -45,3 +45,13 @@ Réseau : 172.16.95.0/24
 1 serveur alpine
 1 management alpine
 
+
+## Description
+
+
+
+## Les fonctionnalité (à dev)
+
+Définir les messages que l'on vas envoyer (Type, contenue) : 
+- Hello
+- 
