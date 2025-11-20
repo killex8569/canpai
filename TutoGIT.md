@@ -46,6 +46,12 @@
 ## Workflow quotidien
 
 ###  🔹  Mettre à jour main (réservé au chef de projet)
+Etapes : 
+1. git checkout <branche_souhaiter>
+2. git pull
+3. git merge <branche-perso>
+4. git push
+
 
 ```bash
 git checkout main
