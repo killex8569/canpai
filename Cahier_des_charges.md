@@ -1,57 +1,54 @@
 # Cahier des charges
-## Règles du jeu
-- Le jeu --> Deux joueurs se partage un plateau de flûte de champagne.
-Jeu : Nous avons un nombre X de flûte de champagne, chaque joueur tour à tour décide de boire entre 1 et 3 coupe de champagne. Le joueur qui prend la dernière coupe de champagne.
 
-Le joueur qui commence est séléctionner au hasard
+## Règles du jeu
+- Le jeu → Deux joueurs se partagent un plateau de flûtes de champagne.  
+Jeu : Nous avons un nombre **X** de flûtes de champagne, chaque joueur, à tour de rôle, décide de boire entre 1 et 3 coupes de champagne. Le joueur qui prend la dernière coupe de champagne perd la partie.
+
+Le joueur qui commence est sélectionné au hasard.
 
 # Technique
+
 ## Principe
-Communcation via serveur central en temps reel
+Communication via un serveur central en temps réel.
 
-Chaque joueur est représenté par une machine virtuelle Alpine Linux qui serveur appeler client1 et client2. Le plateau de flûte de champagne est représenter par u nserveur central sous alpine linux. Ce dernier assurera le déroulement de la partie et la gestion/traitement des requêtes et des données.
+Chaque joueur est représenté par une machine virtuelle Alpine Linux, nommée `client1` et `client2`.  
+Le plateau de flûtes de champagne est représenté par un serveur central sous Alpine Linux.  
+Ce dernier assurera le déroulement de la partie ainsi que la gestion et le traitement des requêtes et des données.
 
-AUNCUNE GESTION DES ERREURS.
+Aucune gestion des erreurs.
 
 ## Rédaction du code
+Le programme sera développé en C : un programme pour le client et un programme pour le serveur.
 
-Le programme sera en C, un programme C, pour le client, un programme pour le serveur.
+Pour le transfert des données, nous utiliserons des structures C, chacune définissant un type de message.  
+Ces messages seront transmis via des buffers, puis envoyés sur le réseau.
 
-Pour le transfère de donnée, nous allons utiliser des strucutre C chacune définissant un type de message.
-Ces messages seront transmit via des buffer, qui seront ensuite envoyer sur le réseau.
+## Déroulement d’une partie (Technique)
+`client1` et `client2` envoient une requête de connexion au serveur. Ce dernier valide chacune des deux connexions et envoie un message aux deux clients pour leur indiquer que la partie commence.
 
-## Déroulement d'une partie (Technique)
+Une fois la partie lancée, le serveur sélectionne aléatoirement un joueur pour commencer et le notifie.
 
-Client1 et client2 envoie une requête de connexion au serveur, ce dernier valide la chacune des deux connexions et il envoie un message au deux client pour leurs indiquer que la partie commence.
+Le joueur 1 envoie une requête pour retirer entre une et trois flûtes.
 
-Une fois la partie commencer, Le serveur séléctionne aléatoirement un joueur pour commencer, il préviens ensuite de qui commence.
+Le serveur reçoit la requête, la traite, puis envoie un message aux deux joueurs pour leur indiquer le nombre de flûtes prises par le joueur précédent ainsi que le nombre de flûtes restantes.
 
-Le joueur 1 envoie une requête pour enlever entre une et trois flûtes.
+Puis le tour passe au second joueur.
 
-Le serveur reçoit la requête et la traite, puis il envoie un message au deux joueurs pour leurs indiquer le nombre de flûte pris par le joueur précédent, et aussi pour le nb de flûte restante.
+Lorsqu’il ne reste plus qu’une seule flûte, le serveur envoie un message aux deux joueurs pour annoncer :
+- le gagnant (le joueur qui a joué en dernier)
+- le perdant (celui qui doit prendre la dernière)
 
-On passe au second joueur ...
+Le serveur annonce la fin de la partie et coupe la connexion. (Voir énoncé pour précisions)
 
-Lorsqu'il ne reste plus qu'une seul flûte, le serveur envoie un message au deux joueur pour annoncer le gagnant (le joueur qui à joué en dernier) le perdant (celui qui doit prendre la dernière).
+## Infrastructure
+Réseau : `172.16.95.0/24`
 
-Le serveur annonce la fin de la partie et coupe la connexion. ??? (voir énoncer)
-
-
-## Infra
-
-Réseau : 172.16.95.0/24
-
-2 client alpine
-1 serveur alpine
-1 management alpine
-
+- 2 clients Alpine
+- 1 serveur Alpine
+- 1 machine de management Alpine
 
 ## Description
 
-
-
-## Les fonctionnalité (à dev)
-
-Définir les messages que l'on vas envoyer (Type, contenue) : 
+## Fonctionnalités à développer
+Définir les messages à envoyer (type, contenu) :
 - Hello
-- 
