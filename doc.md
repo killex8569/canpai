@@ -6,7 +6,7 @@
 | Serveur --> Client    | Stand_by        | Attente du second joueur                               |
 | Serveur --> Client    | Begin           | Start game                                             |
 | Serveur --> Client    | Give_tour       | Donne la permissions pour agir (son tour)              |
-| Client --> Serveur    | Move           | Retirer Une ou plusieurs flûte                         |
+| Client --> Serveur    | Move           | Mettre un coin vers la gauche                         |
 | Serveur --> Client    | MAJ             | Etat du plateau et cbm de coupe(s) à / ont été joué(s) |
 | Serveur --> Client    | Finish          | Fin de la partie et annonce gagnant                    |
 | Serveur --> Client    | Deco            | Deconnexion                                            |
