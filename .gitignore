@@ -1,0 +1,31 @@
+# Fichiers objets
+*.o
+*.obj
+
+# Exécutables
+*.out
+*.exe
+output/
+bin/
+
+# Fichiers temporaires
+*~
+*.swp
+*.swo
+
+# Makefile générés / logs
+*.log
+*.dSYM/      # macOS debug info
+*.d/
+
+# Dossiers de build
+build/
+cmake-build-*/
+
+# IDE / éditeurs
+.vscode/
+.idea/
+*.code-workspace
+
+# Autres
+*.stackdump
