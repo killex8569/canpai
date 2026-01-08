@@ -1,57 +1,70 @@
 # Cahier des charges
-## Règles du jeu
-- Le jeu --> Deux joueurs se partage un plateau de flûte de champagne.
-Jeu : Nous avons un nombre X de flûte de champagne, chaque joueur tour à tour décide de boire entre 1 et 3 coupe de champagne. Le joueur qui prend la dernière coupe de champagne.
 
-Le joueur qui commence est séléctionner au hasard
+## Règles du jeu
+
+Jeu : Nous avons un nombre **X** de flûtes de champagne, chaque joueur, à tour de rôle, décide de boire entre 1 et 3 coupes de champagne. Le joueur qui prend la dernière coupe de champagne perd la partie.
+
+Le joueur qui commence est sélectionné au hasard.
 
 # Technique
-## Principe
-Communcation via serveur central en temps reel
 
-Chaque joueur est représenté par une machine virtuelle Alpine Linux qui serveur appeler client1 et client2. Le plateau de flûte de champagne est représenter par u nserveur central sous alpine linux. Ce dernier assurera le déroulement de la partie et la gestion/traitement des requêtes et des données.
+## Spécifications techniques
 
-AUNCUNE GESTION DES ERREURS.
+### Architecture  
 
-## Rédaction du code
+#### Architecture physique
 
-Le programme sera en C, un programme C, pour le client, un programme pour le serveur.
+Communication via un serveur central en temps réel.
 
-Pour le transfère de donnée, nous allons utiliser des strucutre C chacune définissant un type de message.
-Ces messages seront transmit via des buffer, qui seront ensuite envoyer sur le réseau.
+- 2 clients Alpine
+- 1 serveur Alpine
+- 1 machine de management Alpine
 
-## Déroulement d'une partie (Technique)
+Chaque joueur est représenté par une machine virtuelle Alpine Linux, nommée `client1` et `client2`.  
+Le plateau de flûtes de champagne est représenté par un serveur central sous Alpine Linux.  
+Ce dernier assurera le déroulement de la partie ainsi que la gestion et le traitement des requêtes et des données.
 
-Client1 et client2 envoie une requête de connexion au serveur, ce dernier valide la chacune des deux connexions et il envoie un message au deux client pour leurs indiquer que la partie commence.
+#### Architecture de code
 
-Une fois la partie commencer, Le serveur séléctionne aléatoirement un joueur pour commencer, il préviens ensuite de qui commence.
+Le programme sera développé en C :
+    - Un programme pour le client
+    - Un programme pour le serveur
 
-Le joueur 1 envoie une requête pour enlever entre une et trois flûtes.
+Pour le transfert des données, nous utiliserons des structures C, chacune définissant un type de message.  
+Ces messages seront transmis via des buffers, puis envoyés sur le réseau.
 
-Le serveur reçoit la requête et la traite, puis il envoie un message au deux joueurs pour leurs indiquer le nombre de flûte pris par le joueur précédent, et aussi pour le nb de flûte restante.
-
-On passe au second joueur ...
-
-Lorsqu'il ne reste plus qu'une seul flûte, le serveur envoie un message au deux joueur pour annoncer le gagnant (le joueur qui à joué en dernier) le perdant (celui qui doit prendre la dernière).
-
-Le serveur annonce la fin de la partie et coupe la connexion. ??? (voir énoncer)
-
-
-## Infra
-
-Réseau : 172.16.95.0/24
-
-2 client alpine
-1 serveur alpine
-1 management alpine
-
-
-## Description
+| Sens de l'instruction | Type de message | Details                                                |
+| --------------------- | --------------- | ------------------------------------------------------ |
+| Client --> Serveur    | Hello           | Demande de connexion                                   |
+| Serveur --> Client    | Welcome         | Validation de connexion                                |
+| Serveur --> Client    | Stand_by        | Attente du second joueur                               |
+| Serveur --> Client    | Begin           | Start game                                             |
+| Serveur --> Client    | Give_tour       | Donne la permissions pour agir (son tour)              |
+| Client --> Serveur    | Drink           | Retirer Une ou plusieurs flûte                         |
+| Serveur --> Client    | MAJ             | Etat du plateau et cbm de coupe(s) à / ont été joué(s) |
+| Serveur --> Client    | Finish          | Fin de la partie et annonce gagnant                    |
+| Serveur --> Client    | Deco            | Deconnexion                                            |
+| Client --> Serveur    | Give_up         | Abandon / Client déconnecter                           |
 
 
+Aucune gestion des erreurs.
 
-## Les fonctionnalité (à dev)
+### Déroulement d’une partie
 
-Définir les messages que l'on vas envoyer (Type, contenue) : 
-- Hello
-- 
+`client1` et `client2` envoient une requête de connexion au serveur. Ce dernier valide chacune des deux connexions et envoie un message aux deux clients pour leur indiquer que la partie commence.
+
+Une fois la partie lancée, le serveur sélectionne aléatoirement un joueur pour commencer et le notifie.
+
+Le joueur 1 envoie une requête pour retirer entre une et trois flûtes.
+
+Le serveur reçoit la requête, la traite, puis envoie un message aux deux joueurs pour leur indiquer le nombre de flûtes prises par le joueur précédent ainsi que le nombre de flûtes restantes.
+
+Puis le tour passe au second joueur.
+
+Lorsqu’il ne reste plus qu’une seule flûte, le serveur envoie un message aux deux joueurs pour annoncer :
+- le gagnant (le joueur qui a joué en dernier)
+- le perdant (celui qui doit prendre la dernière)
+
+Le serveur annonce la fin de la partie et coupe la connexion.
+
+![](images/diagramme.png)

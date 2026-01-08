@@ -1,4 +1,3 @@
-
 | Sens de l'instruction | Type de message | Details                                                | Data                              | Traitement une fois reçu                       | Renvoi                |
 | --------------------- | --------------- | ------------------------------------------------------ | --------------------------------- | ---------------------------------------------- | --------------------- |
 | Client --> Serveur    | Hello           | Demande de connexion                                   | int id = 0                        | réceptionner la demande                        | Welcome               |
@@ -10,4 +9,4 @@
 | Serveur --> Client    | MAJ             | Etat du plateau et cbm de coupe(s) à / ont été joué(s) | int id = 6<br>char plateau\[13]   | afficher message                               | Give_tour \|\| Finish |
 | Serveur --> Client    | Finish          | Fin de la partie et annonce gagnant                    | int id = 7<br>char vainqueur\[25] | afficher message                               | Deco                  |
 | Serveur --> Client    | Deco            | Deconnexion                                            | int id = 8                        | afficher message                               |                       |
-| Client --> Serveur    | Give_up         | Abandon / Client déconnecter                           | int id = 9                        | couper la connexion                            | Finish                |
+| Client --> Serveur    | Give_up         | Abandon / Client déconnecte
