@@ -8,6 +8,8 @@
 #include <sys/types.h>
 #include <unistd.h>
 
+#include "protocol.h"
+
 int send_all(int sock, const void *buffer, size_t length) {
     const char *ptr = (const char *)buffer;
     while (length > 0) {
