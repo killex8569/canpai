@@ -85,6 +85,15 @@ int read_move(int sock, int *move) { // permet de ire un message réseau MoveMsg
 }
 
 
+int expect_id(int sock, int expected) { // permet de vérifier si l'id du message est celui attendu
+    int netId = 0; // création d'une variable netId qui initialise à 0
+    if (recv_all(sock, &netId, sizeof(netId)) < 0) { // appelle la fonction recv_all pour recevoir des données depuis la socket
+        return -1; // si la lecture échoue (connexion fermée ou erreur réseau) on retourne -1
+    }
+    int id = ntohl(netId); // convertit l'entier du format réseau (big-endian) vers le format machine (little-endian)
+    return (id == expected) ? 0 : -1; // retourne 0 si l'id est celui attendu, sinon retourne -1
+}
+
 
 
 int main(int argc, char **argv) {
