@@ -165,6 +165,37 @@ int create_server_socket(int port) {
 }
 
 
+int accept_client(int serverSock, int player) { // attente de connexion de la part d'un client
+    
+    struct sockaddr_in cliAddr; // contenu les infos du client : ip et ports
+
+    socklen_t cliLen = sizeof(cliAddr); // / taille de la structure 
+
+    int cli = accept(serverSock, (struct sockaddr *)&cliAddr, &cliLen); // attente de la connexion d'un client, une fois accepté, création d'une nouvelle socket pour le client
+    
+    if (cli < 0) { // verification de la connexion, si elle a échouée
+        perror("accept");
+        return -1;
+    }
+
+    printf("Client %d connecté.\n", player);
+
+    if (expect_id(cli, MSG_HELLO) < 0) { // verifie que le premier message que le client envoie soit bien un MSG_HELLO // respect du protocole
+        printf("Client %d a envoyé un mauvais message initial.\n", player);
+        close(cli);
+        return -1;
+    }
+
+    if (send_welcome(cli, player) < 0) { // envoie de message de bienvenue au client qui échoue
+        printf("Impossible d'envoyer Welcome au client %d.\n", player);
+        close(cli);
+        return -1;
+    }
+
+    return cli; // retourne la socket du client connecté
+}
+
+
 int main(int argc, char **argv) {
     
     return 0;
