@@ -66,6 +66,18 @@ int send_deco(int sock) {
     return send_all(sock, &msg, sizeof(msg));
 }
 
+void build_plateau(char *dst, int remaining) {
+    // fill the tab passed as argument
+    int bars = remaining;
+    if (bars > PLATEAU_LEN - 1) {
+        bars = PLATEAU_LEN - 1;
+    }
+    for (int i = 0; i < bars; i++) {
+        dst[i] = '|';
+    }
+    dst[bars] = '\0';
+}
+
 
 
 
