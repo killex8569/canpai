@@ -101,6 +101,115 @@ static int send_give_up(int sock) {
     return send_all(sock, &msg, sizeof(msg));
 }
 
+// message Bienvenue
+// Fonction appelée quand le serveur envoie un message de bienvenue
+// "sock" est le socket réseau (la connexion avec le serveur)
+void handle_welcome(int sock) {
+
+    // On crée une variable "msg" de type WelcomeMsg
+    // {0} signifie que toute la structure est remplie avec des zéros au départ
+    WelcomeMsg msg = {0};
+
+    // On lit des données venant du serveur à travers le socket
+    if (recv_all(sock, ((char *)&msg) + sizeof(int), sizeof(WelcomeMsg) - sizeof(int)) < 0) {
+
+        // On affiche un message d’erreur sur la sortie d’erreur
+        fprintf(stderr, "Perte de connexion en lisant Welcome.\n");
+
+        // On arrête immédiatement le programme avec un code d’erreur
+        exit(EXIT_FAILURE);
+    }
+
+    // msg.player est un entier reçu depuis le réseau. ntohl convertit cet entier du format réseau vers le format de la machine
+    int player = ntohl(msg.player);
+
+    // On affiche le numéro du joueur attribué par le serveur
+    printf("Connecté. Vous êtes le joueur %d.\n", player);
+}
+
+
+// attente
+void handle_standby(void) {
+    printf("En attente d'un second joueur...\n");
+}
+
+// Début de partie
+void handle_begin(int sock) {
+    BeginMsg msg = {0};
+    // On lit des données venant du serveur à travers le socket
+    if (recv_all(sock, ((char *)&msg) + sizeof(int), sizeof(BeginMsg) - sizeof(int)) < 0) {
+        fprintf(stderr, "Perte de connexion en lisant Begin.\n");
+        exit(EXIT_FAILURE);
+    }
+    printf("La partie commence. Votre nom: %s\n", msg.nomJoueur);
+}
+
+void handle_maj(int sock) {
+    MajMsg msg = {0};
+    // On lit des données venant du serveur à travers le socket
+    if (recv_all(sock, ((char *)&msg) + sizeof(int), sizeof(MajMsg) - sizeof(int)) < 0) {
+        fprintf(stderr, "Perte de connexion en lisant MAJ.\n");
+        exit(EXIT_FAILURE);
+    }
+
+    int remaining = ntohl(msg.remaining); //  MAN : The ntohl() function converts the unsigned integer netlong from network byte order to host byte order
+    int lastMove = ntohl(msg.lastMove);
+    printf("[MAJ] Plateau: %s | Dernier coup: %d | Restant: %d\n", msg.plateau, lastMove, remaining);
+}
+
+
+
+
+// Message finish
+void handle_finish(int sock, int *shouldExit) {
+    FinishMsg msg = {0};
+    if (recv_all(sock, ((char *)&msg) + sizeof(int32_t), sizeof(FinishMsg) - sizeof(int32_t)) < 0) {
+        fprintf(stderr, "Perte de connexion en lisant Finish.\n");
+        exit(EXIT_FAILURE);
+    }
+    printf("Partie terminée. Vainqueur: %s\n", msg.vainqueur);
+    *shouldExit = 1;
+}
+
+// Déconnexion
+void handle_deco(int *shouldExit) {
+    printf("Déconnexion par le serveur.\n");
+    *shouldExit = 1;
+}
+
+// Tour du joueur
+void prompt_and_send_move(int sock) {
+    char buffer[32];
+    printf("Votre tour (1-3) ou q pour abandonner: ");
+    fflush(stdout);
+
+    if (!fgets(buffer, sizeof(buffer), stdin)) {
+        printf("Lecture impossible, abandon.\n");
+        send_give_up(sock);
+        return;
+    }
+
+    if (buffer[0] == 'q' || buffer[0] == 'Q') {
+        send_give_up(sock);
+        printf("Vous abandonnez.\n");
+        return;
+    }
+
+    int move = atoi(buffer);
+    if (move < 1 || move > 3) {
+        printf("Coup invalide, envoyez entre 1 et 3.\n");
+        prompt_and_send_move(sock);
+        return;
+    }
+
+    if (send_move(sock, move) < 0) {
+        fprintf(stderr, "Impossible d'envoyer le coup.\n");
+        exit(EXIT_FAILURE);
+    }
+}
+
+
+
 
 int main() {
     return 0;
