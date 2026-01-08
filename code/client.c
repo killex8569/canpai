@@ -211,6 +211,67 @@ void prompt_and_send_move(int sock) {
 
 
 
-int main() {
-    return 0;
+int main(int argc, char **argv) {
+    // Utilisation des constantes
+    char *host = DEFAULT_HOST;
+    int port = DEFAULT_PORT;
+
+    if (argc >= 2) {
+        host = argv[1];
+    }
+    if (argc >= 3) {
+        port = (int)atoi(argv[2]);
+    }
+
+    int sock = connect_to_server(host, port); // Connexion au serveur
+    printf("Connecté à %s:%u\n", host, port); 
+
+    if (send_hello(sock) < 0) { // Gestion d'erreur
+        fprintf(stderr, "Impossible d'envoyer Hello.\n");
+        close(sock);
+        return EXIT_FAILURE;
+    }
+
+    int shouldExit = 0;
+
+    while (!shouldExit) { // Tant que pas shouldexit n'est pas égal à 1 (1 = quitter)
+        int netId = 0;
+        if (recv_all(sock, &netId, sizeof(netId)) < 0) {
+            printf("Connexion perdue.\n");
+            break;
+        }
+        int id = ntohl(netId);
+        // Déterminer le type de fonction à utiliser pour chaques messages
+        switch (id) {
+            case MSG_WELCOME:
+                handle_welcome(sock);
+                break;
+            case MSG_STAND_BY:
+                handle_standby();
+                break;
+            case MSG_BEGIN:
+                handle_begin(sock);
+                break;
+            case MSG_GIVE_TOUR:
+                printf("C'est votre tour.\n");
+                prompt_and_send_move(sock);
+                break;
+            case MSG_MAJ:
+                handle_maj(sock);
+                break;
+            case MSG_FINISH:
+                handle_finish(sock, &shouldExit);
+                break;
+            case MSG_DECO:
+                handle_deco(&shouldExit);
+                break;
+            default:
+                printf("Message inconnu (%d).\n", id);
+                shouldExit = 1;
+                break;
+        }
+    }
+
+    close(sock);
+    return EXIT_SUCCESS;
 }
