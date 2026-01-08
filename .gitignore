@@ -1,3 +1,5 @@
+code/*.o
+code/*.d
 # Fichiers objets
 *.o
 *.obj
