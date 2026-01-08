@@ -47,6 +47,24 @@ int send_give_tour(int sock) {
     return send_all(sock, &msg, sizeof(msg));
 }
 
+int send_maj(int sock, int remaining, int lastMove) {
+    MajMsg msg = { .id = htonl(MSG_MAJ),
+                   .remaining = htonl(remaining),
+                   .lastMove = htonl(lastMove) };
+    build_plateau(msg.plateau, remaining);
+    return send_all(sock, &msg, sizeof(msg));
+}
+
+int send_finish(int sock, const char *winner) {
+    FinishMsg msg = { .id = htonl(MSG_FINISH) };
+    snprintf(msg.vainqueur, WINNER_LEN, "%s", winner);
+    return send_all(sock, &msg, sizeof(msg));
+}
+
+int send_deco(int sock) {
+    DecoMsg msg = { .id = htonl(MSG_DECO) };
+    return send_all(sock, &msg, sizeof(msg));
+}
 
 
 
