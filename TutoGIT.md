@@ -6,7 +6,7 @@
 
 ## Arborescence des branches
 
-![alt text](image.png)
+![workflow](/images/gitflow.png)
 
 ### 🔹 `main`
 - Contient **le code stable** et validé (prod ou livrable).
