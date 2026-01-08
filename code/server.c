@@ -10,6 +10,12 @@
 
 #include "protocol.h"
 
+#define DEFAULT_PORT 12345
+#define MAX_CLIENTS 2
+#define STARTING_STICKS 21
+
+
+
 int send_all(int sock, void *buffer, size_t length) { // void *buffer permet d'accpeter n'importe quel type de données de n'importe quelle taille
     char *ptr = (char *)buffer;
     // on envoie les éléments un à un
@@ -76,6 +82,38 @@ void build_plateau(char *dst, int remaining) {
         dst[i] = '|';
     }
     dst[bars] = '\0';
+}
+
+void build_plateau(char *dst, int remaining) {
+    // fill the tab passed as argument
+    int bars = remaining;
+    if (bars > PLATEAU_LEN - 1) {
+        bars = PLATEAU_LEN - 1;
+    }
+    for (int i = 0; i < bars; i++) {
+        dst[i] = '|';
+    }
+    dst[bars] = '\0';
+}
+
+
+int send_maj(int sock, int remaining, int lastMove) {
+    MajMsg msg = { .id = htonl(MSG_MAJ),
+                   .remaining = htonl(remaining),
+                   .lastMove = htonl(lastMove) };
+    build_plateau(msg.plateau, remaining);
+    return send_all(sock, &msg, sizeof(msg));
+}
+
+int send_finish(int sock, const char *winner) {
+    FinishMsg msg = { .id = htonl(MSG_FINISH) };
+    snprintf(msg.vainqueur, WINNER_LEN, "%s", winner);
+    return send_all(sock, &msg, sizeof(msg));
+}
+
+int send_deco(int sock) {
+    DecoMsg msg = { .id = htonl(MSG_DECO) };
+    return send_all(sock, &msg, sizeof(msg));
 }
 
 
@@ -162,6 +200,50 @@ int create_server_socket(int port) {
     }
 
     return srv; // retourne le descripteur de la socket serveur prête à accepter des connexions
+}
+
+
+int accept_client(int serverSock, int player) { // attente de connexion de la part d'un client
+    
+    struct sockaddr_in cliAddr; // contenu les infos du client : ip et ports
+
+    socklen_t cliLen = sizeof(cliAddr); // / taille de la structure 
+
+    int cli = accept(serverSock, (struct sockaddr *)&cliAddr, &cliLen); // attente de la connexion d'un client, une fois accepté, création d'une nouvelle socket pour le client
+    
+    if (cli < 0) { // verification de la connexion, si elle a échouée
+        perror("accept");
+        return -1;
+    }
+
+    printf("Client %d connecté.\n", player);
+
+    if (expect_id(cli, MSG_HELLO) < 0) { // verifie que le premier message que le client envoie soit bien un MSG_HELLO // respect du protocole
+        printf("Client %d a envoyé un mauvais message initial.\n", player);
+        close(cli);
+        return -1;
+    }
+
+    if (send_welcome(cli, player) < 0) { // envoie de message de bienvenue au client qui échoue
+        printf("Impossible d'envoyer Welcome au client %d.\n", player);
+        close(cli);
+        return -1;
+    }
+
+    return cli; // retourne la socket du client
+}
+
+int handle_give_up(int sock) { 
+    (void)sock; // ignore le paramètre sock
+    return 0;
+}
+
+
+void close_pair(int c1, int c2) {
+    
+    if (c1 >= 0) close(c1); // vérifie que la première socket est valide, si oui ferme socket pour libéere des ressources systèmes
+    
+    if (c2 >= 0) close(c2); // vérifie la meme chose pour l'autre client
 }
 
 
