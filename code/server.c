@@ -13,7 +13,7 @@
 int send_all(int sock, const void *buffer, size_t length) {
     const char *ptr = (const char *)buffer;
     while (length > 0) {
-        ssize_t sent = send(sock, ptr, length, 0);
+        size_t sent = send(sock, ptr, length, 0);
         if (sent <= 0) {
             return -1;
         }
@@ -32,6 +32,18 @@ int send_standby(int sock) {
     StandByMsg msg = { .id = htonl(MSG_STAND_BY) };
     return send_all(sock, &msg, sizeof(msg));
 }
+
+int send_begin(int sock, const char *name) {
+    BeginMsg msg = { .id = htonl(MSG_BEGIN) };
+    snprintf(msg.nomJoueur, NAME_LEN, "%s", name);
+    return send_all(sock, &msg, sizeof(msg));
+}
+
+int send_give_tour(int sock) {
+    GiveTourMsg msg = { .id = htonl(MSG_GIVE_TOUR) };
+    return send_all(sock, &msg, sizeof(msg));
+}
+
 
 
 int main(int argc, char **argv) {
