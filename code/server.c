@@ -126,6 +126,45 @@ int expect_id(int sock, int expected) { // permet de vérifier si l'id du messag
 
 
 
+int create_server_socket(int port) { 
+    int srv = socket(AF_INET, SOCK_STREAM, 0); // création d'un socket TCP avec l'adresse IP et le port 
+    
+    if (srv < 0) { // afin de retourner une erreur lors de la création si nécessaire 
+        perror("socket"); /// message d’erreur système
+        exit(EXIT_FAILURE); 
+    }
+
+    int opt = 1; // créer une variable entière opt et lui donne la valeur 1
+    if (setsockopt(srv, SOL_SOCKET, SO_REUSEADDR, &opt, sizeof(opt)) < 0) { // Autoriser la réutilisation rapide d’une adresse/port TCP, 
+    //sert à configurer des options sur une socket, 
+    // autorise la réutilisation de l’adresse et du port
+        perror("setsockopt"); 
+        close(srv); // Ferme le socket pour éviter une fuite
+        exit(EXIT_FAILURE); // Termine immédiatement le programme avec un code d’erreur
+    }
+
+    struct sockaddr_in addr; // structure contenant l’adresse du serveur (IP + port)
+    memset(&addr, 0, sizeof(addr)); // Initialise la structure à 0 
+    addr.sin_family = AF_INET; // ipv4
+    addr.sin_addr.s_addr = htonl(INADDR_ANY); // htons → conversion du port vers le format réseau
+    addr.sin_port = htons(port);
+
+    if (bind(srv, (struct sockaddr *)&addr, sizeof(addr)) < 0) { // associe la socket à l’adresse IP et au port
+        perror("bind"); // erreur si le port est déja utilisé
+        close(srv);
+        exit(EXIT_FAILURE);
+    }
+
+    if (listen(srv, MAX_CLIENTS) < 0) { // met la socket en écoute
+        perror("listen");
+        close(srv);
+        exit(EXIT_FAILURE);
+    }
+
+    return srv; // retourne le descripteur de la socket serveur prête à accepter des connexions
+}
+
+
 int main(int argc, char **argv) {
     
     return 0;
