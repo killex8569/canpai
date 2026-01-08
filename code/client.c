@@ -42,31 +42,65 @@ int recv_all(int sock, void *buffer, size_t length) {
 
 
 int connect_to_server(char *host, int port) {
-    int sock = socket(AF_INET, SOCK_STREAM, 0);
+   
+    // Création d’une socket TCP IPv4
+    int sock = socket(AF_INET, SOCK_STREAM, 0); // AF_INET  : IPv4, SOCK_STREAM : protocol utilisé ici (TCP)
+
+    // Vérifie que la socket a bien été créée
     if (sock < 0) {
-        perror("socket");
-        exit(EXIT_FAILURE);
+        perror("socket");          // Affiche l’erreur système
+        exit(EXIT_FAILURE);        // Arrête le programme en cas d’échec
     }
 
+    // Structure contenant l’adresse du serveur
     struct sockaddr_in addr;
+
+    // Initialise la structure à zéro pour éviter les valeurs indéfinies
     memset(&addr, 0, sizeof(addr));
+
+    // Spécifie que l’on utilise IPv4
     addr.sin_family = AF_INET;
+
+    // Convertit le port en ordre réseau (big-endian)
     addr.sin_port = htons(port);
 
+    // Convertit l’adresse IP (texte) en format binaire
+    // inet_pton retourne <= 0 si l’adresse est invalide
     if (inet_pton(AF_INET, host, &addr.sin_addr) <= 0) {
         fprintf(stderr, "Adresse IP invalide: %s\n", host);
-        close(sock);
+        close(sock);               // Ferme la socket avant de quitter
         exit(EXIT_FAILURE);
     }
 
+    // Tente d’établir la connexion TCP avec le serveur
     if (connect(sock, (struct sockaddr *)&addr, sizeof(addr)) < 0) {
-        perror("connect");
-        close(sock);
+        perror("connect");         // Erreur de connexion
+        close(sock);               // Nettoyage
         exit(EXIT_FAILURE);
     }
 
+    // Connexion réussie : retourne le descripteur de socket
     return sock;
 }
+
+// envoie message hello
+static int send_hello(int sock) {
+    HelloMsg msg = { .id = htonl(MSG_HELLO) }; 
+    return send_all(sock, &msg, sizeof(msg));
+}
+
+// envoie message move
+static int send_move(int sock, int move) {
+    MoveMsg msg = { .id = htonl(MSG_MOVE), .move = htonl(move) };
+    return send_all(sock, &msg, sizeof(msg));
+}
+
+// envoie message give up
+static int send_give_up(int sock) {
+    GiveUpMsg msg = { .id = htonl(MSG_GIVE_UP) };
+    return send_all(sock, &msg, sizeof(msg));
+}
+
 
 int main() {
     return 0;
