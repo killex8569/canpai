@@ -10,6 +10,12 @@
 
 #include "protocol.h"
 
+#define DEFAULT_PORT 12345
+#define MAX_CLIENTS 2
+#define STARTING_STICKS 21
+
+
+
 int send_all(int sock, void *buffer, size_t length) { // void *buffer permet d'accpeter n'importe quel type de données de n'importe quelle taille
     char *ptr = (char *)buffer;
     // on envoie les éléments un à un
@@ -47,6 +53,20 @@ int send_give_tour(int sock) {
     return send_all(sock, &msg, sizeof(msg));
 }
 
+
+void build_plateau(char *dst, int remaining) {
+    // fill the tab passed as argument
+    int bars = remaining;
+    if (bars > PLATEAU_LEN - 1) {
+        bars = PLATEAU_LEN - 1;
+    }
+    for (int i = 0; i < bars; i++) {
+        dst[i] = '|';
+    }
+    dst[bars] = '\0';
+}
+
+
 int send_maj(int sock, int remaining, int lastMove) {
     MajMsg msg = { .id = htonl(MSG_MAJ),
                    .remaining = htonl(remaining),
@@ -64,18 +84,6 @@ int send_finish(int sock, const char *winner) {
 int send_deco(int sock) {
     DecoMsg msg = { .id = htonl(MSG_DECO) };
     return send_all(sock, &msg, sizeof(msg));
-}
-
-void build_plateau(char *dst, int remaining) {
-    // fill the tab passed as argument
-    int bars = remaining;
-    if (bars > PLATEAU_LEN - 1) {
-        bars = PLATEAU_LEN - 1;
-    }
-    for (int i = 0; i < bars; i++) {
-        dst[i] = '|';
-    }
-    dst[bars] = '\0';
 }
 
 
@@ -192,7 +200,20 @@ int accept_client(int serverSock, int player) { // attente de connexion de la pa
         return -1;
     }
 
-    return cli; // retourne la socket du client connecté
+    return cli; // retourne la socket du client
+}
+
+int handle_give_up(int sock) { 
+    (void)sock; // ignore le paramètre sock
+    return 0;
+}
+
+
+void close_pair(int c1, int c2) {
+    
+    if (c1 >= 0) close(c1); // vérifie que la première socket est valide, si oui ferme socket pour libéere des ressources systèmes
+    
+    if (c2 >= 0) close(c2); // vérifie la meme chose pour l'autre client
 }
 
 
