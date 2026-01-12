@@ -12,35 +12,6 @@
 #define DEFAULT_HOST "127.0.0.1"
 #define DEFAULT_PORT 12345
 
-int send_all(int sock, void *buffer, size_t length) { 
-    char *ptr = (char *)buffer; // On caste le buffer en char --> Octets par octets
-    while (length > 0) { // Tant qu'il reste des données à lire
-        size_t sent = send(sock, ptr, length, 0); // Envoie `lenght` d'octet depuis le buffer vers le socket
-        if (sent <= 0) { // Gestion d'erreur
-            return -1;
-        }
-        ptr += sent; // On avance
-        length -= (size_t)sent; // Décrémente la valeur d'octet à envoyer
-    }
-    return 0;
-}
-
-
-int recv_all(int sock, void *buffer, size_t length) { 
-    char *ptr = (char *)buffer; // On caste le buffer en char puis on le place dans ptr
-    while (length > 0) { // Tant qu'il reste des élément on continue
-        size_t recvd = recv(sock, ptr, length, 0);
-        if (recvd <= 0) { // Gestion d'erreur
-            return -1;
-        }
-        ptr += recvd;
-        length -= (size_t)recvd;
-    }
-    return 0;
-}
-
-
-
 int connect_to_server(char *host, int port) {
    
     // Création d’une socket TCP IPv4
@@ -86,19 +57,22 @@ int connect_to_server(char *host, int port) {
 // envoie message hello
 static int send_hello(int sock) {
     HelloMsg msg = { .id = htonl(MSG_HELLO) }; 
-    return send_all(sock, &msg, sizeof(msg));
+    size_t sent = send(sock, &msg, sizeof(HelloMsg), 0);
+    return 0;
 }
 
 // envoie message move
 static int send_move(int sock, int move) {
     MoveMsg msg = { .id = htonl(MSG_MOVE), .move = htonl(move) };
-    return send_all(sock, &msg, sizeof(msg));
+    size_t sent = send(sock, &msg, sizeof(MoveMsg), 0);
+    return 0;
 }
 
 // envoie message give up
 static int send_give_up(int sock) {
     GiveUpMsg msg = { .id = htonl(MSG_GIVE_UP) };
-    return send_all(sock, &msg, sizeof(msg));
+    size_t sent = send(sock, &msg, sizeof(GiveUpMsg), 0);
+    return 0;
 }
 
 // message Bienvenue
@@ -109,13 +83,10 @@ void handle_welcome(int sock) {
     // On crée une variable "msg" de type WelcomeMsg
     // {0} signifie que toute la structure est remplie avec des zéros au départ
     WelcomeMsg msg = {0};
-
-    // On lit des données venant du serveur à travers le socket
-    if (recv_all(sock, ((char *)&msg) + sizeof(int), sizeof(WelcomeMsg) - sizeof(int)) < 0) {
-
+    size_t recvd = recv(sock, (char *)&msg + sizeof(int), sizeof(BeginMsg) - sizeof(int), 0);
+    if (recvd <= 0) { // Gestion d'erreur
         // On affiche un message d’erreur sur la sortie d’erreur
         fprintf(stderr, "Perte de connexion en lisant Welcome.\n");
-
         // On arrête immédiatement le programme avec un code d’erreur
         exit(EXIT_FAILURE);
     }
@@ -136,8 +107,8 @@ void handle_standby(void) {
 // Début de partie
 void handle_begin(int sock) {
     BeginMsg msg = {0};
-    // On lit des données venant du serveur à travers le socket
-    if (recv_all(sock, ((char *)&msg) + sizeof(int), sizeof(BeginMsg) - sizeof(int)) < 0) {
+    size_t recvd = recv(sock, (char *)&msg + sizeof(int), sizeof(BeginMsg) - sizeof(int), 0);
+    if (recvd <= 0) { // Gestion d'erreur
         fprintf(stderr, "Perte de connexion en lisant Begin.\n");
         exit(EXIT_FAILURE);
     }
@@ -146,12 +117,11 @@ void handle_begin(int sock) {
 
 void handle_maj(int sock) {
     MajMsg msg = {0};
-    // On lit des données venant du serveur à travers le socket
-    if (recv_all(sock, ((char *)&msg) + sizeof(int), sizeof(MajMsg) - sizeof(int)) < 0) {
+    size_t recvd = recv(sock, (char *)&msg + sizeof(int), sizeof(MajMsg) - sizeof(int), 0);
+    if (recvd <= 0) { // Gestion d'erreur
         fprintf(stderr, "Perte de connexion en lisant MAJ.\n");
         exit(EXIT_FAILURE);
     }
-
     int remaining = ntohl(msg.remaining); //  MAN : The ntohl() function converts the unsigned integer netlong from network byte order to host byte order
     int lastMove = ntohl(msg.lastMove);
     printf("[MAJ] Plateau: %s | Dernier coup: %d | Restant: %d\n", msg.plateau, lastMove, remaining);
@@ -163,7 +133,8 @@ void handle_maj(int sock) {
 // Message finish
 void handle_finish(int sock, int *shouldExit) {
     FinishMsg msg = {0};
-    if (recv_all(sock, ((char *)&msg) + sizeof(int32_t), sizeof(FinishMsg) - sizeof(int32_t)) < 0) {
+    size_t recvd = recv(sock, (char *)&msg + sizeof(int), sizeof(FinishMsg) - sizeof(int), 0);
+    if (recvd <= 0) { // Gestion d'erreur
         fprintf(stderr, "Perte de connexion en lisant Finish.\n");
         exit(EXIT_FAILURE);
     }
@@ -236,7 +207,8 @@ int main(int argc, char **argv) {
 
     while (!shouldExit) { // Tant que pas shouldexit n'est pas égal à 1 (1 = quitter)
         int netId = 0;
-        if (recv_all(sock, &netId, sizeof(netId)) < 0) {
+        size_t recvd = recv(sock, &netId, sizeof(int), 0);
+        if (recvd <= 0) { // Gestion d'erreur
             printf("Connexion perdue.\n");
             break;
         }
