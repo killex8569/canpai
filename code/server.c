@@ -53,25 +53,6 @@ int send_give_tour(int sock) {
     return send_all(sock, &msg, sizeof(msg));
 }
 
-int send_maj(int sock, int remaining, int lastMove) {
-    MajMsg msg = { .id = htonl(MSG_MAJ),
-                   .remaining = htonl(remaining),
-                   .lastMove = htonl(lastMove) };
-    build_plateau(msg.plateau, remaining);
-    return send_all(sock, &msg, sizeof(msg));
-}
-
-int send_finish(int sock, const char *winner) {
-    FinishMsg msg = { .id = htonl(MSG_FINISH) };
-    snprintf(msg.vainqueur, WINNER_LEN, "%s", winner);
-    return send_all(sock, &msg, sizeof(msg));
-}
-
-int send_deco(int sock) {
-    DecoMsg msg = { .id = htonl(MSG_DECO) };
-    return send_all(sock, &msg, sizeof(msg));
-}
-
 void build_plateau(char *dst, int remaining) {
     // fill the tab passed as argument
     int bars = remaining;
@@ -83,19 +64,6 @@ void build_plateau(char *dst, int remaining) {
     }
     dst[bars] = '\0';
 }
-
-void build_plateau(char *dst, int remaining) {
-    // fill the tab passed as argument
-    int bars = remaining;
-    if (bars > PLATEAU_LEN - 1) {
-        bars = PLATEAU_LEN - 1;
-    }
-    for (int i = 0; i < bars; i++) {
-        dst[i] = '|';
-    }
-    dst[bars] = '\0';
-}
-
 
 int send_maj(int sock, int remaining, int lastMove) {
     MajMsg msg = { .id = htonl(MSG_MAJ),
@@ -248,6 +216,131 @@ void close_pair(int c1, int c2) {
 
 
 int main(int argc, char **argv) {
-    
-    return 0;
+    int port = DEFAULT_PORT;
+
+    // définition du port via le CLI
+    if (argc >= 2) {
+        port = atoi(argv[1]);
+    }
+
+    int serverSock = create_server_socket(port);
+    printf("Serveur Nim lancé sur le port %u.\n", port);
+
+    int clients[2] = {-1, -1};
+    char names[2][NAME_LEN] = {"J1", "J2"};
+
+    // client 1
+    clients[0] = accept_client(serverSock, 1);
+    if (clients[0] < 0) {
+        close(serverSock);
+        return 1;
+    }
+
+    // stand by client 1
+    if (send_standby(clients[0]) < 0) {
+        printf("Impossible d'envoyer Stand_by.\n");
+        close_pair(clients[0], -1);
+        close(serverSock);
+        return 1;
+    }
+
+    // client 2
+    clients[1] = accept_client(serverSock, 2);
+    if (clients[1] < 0) {
+        close_pair(clients[0], clients[1]);
+        close(serverSock);
+        return 1;
+    }
+
+    // imposer les noms de joueurs via le CLI
+    if (argc >= 3) {
+        snprintf(names[0], NAME_LEN, "%s", argv[2]);
+    }
+    if (argc >= 4) {
+        snprintf(names[1], NAME_LEN, "%s", argv[3]);
+    }
+
+    // lancement du jeu
+    for (int i = 0; i < 2; i++) {
+        if (send_begin(clients[i], names[i]) < 0) {
+            printf("Impossible d'envoyer Begin au client %d.\n", i + 1);
+            close_pair(clients[0], clients[1]);
+            close(serverSock);
+            return 1;
+        }
+    }
+
+    int sticks = STARTING_STICKS;
+    int current = 0;
+    int lastMove = 0;
+    printf("La partie commence avec %d bâtonnets.\n", sticks);
+
+    while (1) {
+        if (send_give_tour(clients[current]) < 0) {
+            printf("Perte du client %d.\n", current + 1);
+            break;
+        }
+
+        int netId = 0;
+        if (recv_all(clients[current], &netId, sizeof(netId)) < 0) {
+            printf("Client %d déconnecté.\n", current + 1);
+            break;
+        }
+        int id = ntohl(netId);
+
+        if (id == MSG_GIVE_UP) {
+            handle_give_up(clients[current]);
+            int winner = 1 - current;
+            for (int i = 0; i < 2; i++) {
+                send_finish(clients[i], names[winner]);
+                send_deco(clients[i]);
+            }
+            close_pair(clients[0], clients[1]);
+            close(serverSock);
+            return EXIT_SUCCESS;
+        } else if (id != MSG_MOVE) {
+            printf("Message inattendu (%d) du client %d.\n", id, current + 1);
+            break;
+        }
+
+        int move = 0;
+        if (read_move(clients[current], &move) < 0) {
+            printf("Impossible de lire le mouvement du client %d.\n", current + 1);
+            break;
+        }
+
+        if (move < 1 || move > 3 || move > sticks) {
+            printf("Mouvement invalide (%d) du client %d.\n", move, current + 1);
+            continue;
+        }
+
+        sticks -= move;
+        lastMove = move;
+        printf("Client %d prend %d bâtonnets, reste %d.\n", current + 1, move, sticks);
+
+        for (int i = 0; i < 2; i++) {
+            if (send_maj(clients[i], sticks, lastMove) < 0) {
+                printf("Impossible d'envoyer MAJ au client %d.\n", i + 1);
+                close_pair(clients[0], clients[1]);
+                close(serverSock);
+                return EXIT_FAILURE;
+            }
+        }
+
+        if (sticks <= 0) {
+            int winner = 1 - current;
+            for (int i = 0; i < 2; i++) {
+                send_finish(clients[i], names[winner]);
+                send_deco(clients[i]);
+            }
+            break;
+        }
+
+        current = 1 - current;
+    }
+
+    close_pair(clients[0], clients[1]);
+    close(serverSock);
+    return EXIT_SUCCESS;
 }
+
