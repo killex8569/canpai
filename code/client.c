@@ -57,22 +57,19 @@ int connect_to_server(char *host, int port) {
 // envoie message hello
 static int send_hello(int sock) {
     HelloMsg msg = { .id = htonl(MSG_HELLO) }; 
-    size_t sent = send(sock, &msg, sizeof(HelloMsg), 0);
-    return 0;
+    return send(sock, &msg, sizeof(HelloMsg), 0);
 }
 
 // envoie message move
 static int send_move(int sock, int move) {
     MoveMsg msg = { .id = htonl(MSG_MOVE), .move = htonl(move) };
-    size_t sent = send(sock, &msg, sizeof(MoveMsg), 0);
-    return 0;
+    return send(sock, &msg, sizeof(MoveMsg), 0);
 }
 
 // envoie message give up
 static int send_give_up(int sock) {
     GiveUpMsg msg = { .id = htonl(MSG_GIVE_UP) };
-    size_t sent = send(sock, &msg, sizeof(GiveUpMsg), 0);
-    return 0;
+    return send(sock, &msg, sizeof(GiveUpMsg), 0);
 }
 
 // message Bienvenue
