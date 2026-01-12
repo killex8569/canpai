@@ -1,27 +1,26 @@
-CC ?= cc
-CFLAGS ?= -Wall -Wextra -O2
+CC = gcc
+# CFLAGS : Options de compilation (+ demande à pkg-config les chemins des .h de GTK)
+CFLAGS = -Wall -Wextra -O2 $(shell pkg-config --cflags gtk+-3.0)
 
-SERVER := server
-CLIENT := client
+# LDFLAGS : Options pour l'éditeur de liens (+ demande à pkg-config les fichiers .so de GTK)
+LDFLAGS = $(shell pkg-config --libs gtk+-3.0)
 
-.PHONY: all server client run-server run-client clean
+# Liste de tes fichiers objets pour le client
+OBJ_CLIENT = client.o game_state.o ui_callbacks.o network.o
+OBJ_SERVER = server.o
 
-all: $(SERVER) $(CLIENT)
+all: server client
 
-server: server.o
-	$(CC) $(CFLAGS) -o $@ $^
+server: $(OBJ_SERVER)
+	$(CC) $(CFLAGS) -o server $(OBJ_SERVER)
 
-client: client.o
-	$(CC) $(CFLAGS) -o $@ $^
+# Attention : $(LDFLAGS) doit souvent être à la FIN de la commande pour le client
+client: $(OBJ_CLIENT)
+	$(CC) $(CFLAGS) -o client $(OBJ_CLIENT) $(LDFLAGS)
 
-server.o: server.c protocol.h
-client.o: client.c protocol.h
-
-run-server: server
-	./$(SERVER)
-
-run-client: client
-	./$(CLIENT)
+# Règle générique pour compiler les .c en .o
+%.o: %.c
+	$(CC) $(CFLAGS) -c $< -o $@
 
 clean:
-	rm -f $(SERVER) $(CLIENT) *.o
+	rm -f *.o server client
