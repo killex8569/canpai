@@ -9,6 +9,8 @@ code/*.d
 *.exe
 output/
 bin/
+code/client
+code/server
 
 # Fichiers temporaires
 *~

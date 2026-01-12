@@ -7,6 +7,7 @@
 #include <sys/socket.h>
 #include <sys/types.h>
 #include <unistd.h>
+#include <time.h>
 
 #include "protocol.h"
 
@@ -234,8 +235,9 @@ int main(int argc, char **argv) {
         }
     }
 
+    srand(time(NULL));
     int sticks = STARTING_STICKS;
-    int current = 0;
+    int current = rand() % 2;
     int lastMove = 0;
     printf("La partie commence avec %d bâtonnets.\n", sticks);
 
