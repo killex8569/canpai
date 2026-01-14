@@ -192,7 +192,7 @@ Lorsque la partie arrive à son terme :
 
 Le diagramme ci-dessous illustre l’architecture globale et les échanges entre les différents composants du système :
 
-![](images/diagramme.png)
+![](../images/new_diagramme.png)
 
 ---
 
