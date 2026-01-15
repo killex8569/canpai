@@ -9,6 +9,16 @@
 #include <sys/types.h>
 #include <unistd.h>
 
+/**
+ * @brief Établit une connexion TCP avec un serveur donné.
+ *
+ * Cette fonction crée une socket, configure l'adresse du serveur et tente de se connecter.
+ * Elle retourne le descripteur de socket en cas de succès, ou -1 en cas d'échec.
+ *
+ * @param host Adresse IP ou nom d'hôte du serveur.
+ * @param port Port du serveur.
+ * @return int Descripteur de socket en cas de succès, -1 en cas d'échec.
+ */
 int network_connect_to_server(const char *host, int port) {
     int sock = socket(AF_INET, SOCK_STREAM, 0);
     if (sock < 0) {
@@ -33,22 +43,54 @@ int network_connect_to_server(const char *host, int port) {
     return sock;
 }
 
+/**
+ * @brief Envoie un message "HELLO" au serveur pour initier la communication.
+ *
+ * Cette fonction construit un message de type `HelloMsg` et l'envoie via la socket.
+ *
+ * @param sock Descripteur de socket connecté au serveur.
+ * @return int Nombre d'octets envoyés, ou -1 en cas d'erreur.
+ */
 int network_send_hello(int sock) {
     HelloMsg msg = { .id = htonl(MSG_HELLO) };
     return send(sock, &msg, sizeof(HelloMsg), 0);
 }
 
+/**
+ * @brief Envoie un mouvement au serveur.
+ *
+ * Cette fonction construit un message de type `MoveMsg` contenant le mouvement
+ * (nombre de bâtonnets pris) et l'envoie via la socket.
+ *
+ * @param sock Descripteur de socket connecté au serveur.
+ * @param move Nombre de bâtonnets pris (mouvement).
+ * @return int Nombre d'octets envoyés, ou -1 en cas d'erreur.
+ */
 int network_send_move(int sock, int move) {
     MoveMsg msg = { .id = htonl(MSG_MOVE), .move = htonl(move) };
     return send(sock, &msg, sizeof(MoveMsg), 0);
 }
 
+
+/**
+ * @brief Envoie un message d'abandon au serveur.
+ *
+ * Cette fonction construit un message de type `GiveUpMsg` et l'envoie via la socket.
+ *
+ * @param sock Descripteur de socket connecté au serveur.
+ * @return int Nombre d'octets envoyés, ou -1 en cas d'erreur.
+ */
 int network_send_give_up(int sock) {
     GiveUpMsg msg = { .id = htonl(MSG_GIVE_UP) };
     return send(sock, &msg, sizeof(GiveUpMsg), 0);
 }
 
-// Structure pour passer des données au thread principal GTK
+/**
+ * @brief Structure pour encapsuler les événements réseau à traiter par le thread GTK.
+ *
+ * Cette structure permet de passer des données entre le thread réseau et le thread principal GTK.
+ * Elle contient un identifiant de message et une union pour stocker les données spécifiques à chaque type de message.
+ */
 typedef struct {
     AppState *state;
     int msg_id;
@@ -70,7 +112,15 @@ typedef struct {
     } data;
 } NetworkEvent;
 
-// Callbacks GTK appelés depuis le thread principal
+/**
+ * @brief Callback GTK pour traiter un message de bienvenue.
+ *
+ * Cette fonction est appelée par le thread principal GTK pour traiter un message de bienvenue.
+ * Elle met à jour l'interface utilisateur en conséquence.
+ *
+ * @param user_data Pointeur vers une structure `NetworkEvent`.
+ * @return gboolean `G_SOURCE_REMOVE` pour indiquer que la source ne doit pas être rappelée.
+ */
 static gboolean on_network_welcome(gpointer user_data) {
     NetworkEvent *event = (NetworkEvent *)user_data;
     ui_handle_welcome(event->state, event->data.welcome.player);
@@ -78,6 +128,15 @@ static gboolean on_network_welcome(gpointer user_data) {
     return G_SOURCE_REMOVE;
 }
 
+/**
+ * @brief Callback GTK pour traiter un message de mise en attente.
+ *
+ * Cette fonction est appelée par le thread principal GTK pour traiter un message de mise en attente.
+ * Elle met à jour l'interface utilisateur en conséquence.
+ *
+ * @param user_data Pointeur vers une structure `NetworkEvent`.
+ * @return gboolean `G_SOURCE_REMOVE` pour indiquer que la source ne doit pas être rappelée.
+ */
 static gboolean on_network_standby(gpointer user_data) {
     NetworkEvent *event = (NetworkEvent *)user_data;
     ui_handle_standby(event->state);
@@ -85,6 +144,15 @@ static gboolean on_network_standby(gpointer user_data) {
     return G_SOURCE_REMOVE;
 }
 
+/**
+ * @brief Callback GTK pour traiter un message de début de partie.
+ *
+ * Cette fonction est appelée par le thread principal GTK pour traiter un message de début de partie.
+ * Elle met à jour l'interface utilisateur en conséquence.
+ *
+ * @param user_data Pointeur vers une structure `NetworkEvent`.
+ * @return gboolean `G_SOURCE_REMOVE` pour indiquer que la source ne doit pas être rappelée.
+ */
 static gboolean on_network_begin(gpointer user_data) {
     NetworkEvent *event = (NetworkEvent *)user_data;
     ui_handle_begin(event->state, event->data.begin.name);
@@ -92,6 +160,16 @@ static gboolean on_network_begin(gpointer user_data) {
     return G_SOURCE_REMOVE;
 }
 
+
+/**
+ * @brief Callback GTK pour traiter un message de tour de jeu.
+ *
+ * Cette fonction est appelée par le thread principal GTK pour traiter un message indiquant que c'est au tour du joueur.
+ * Elle met à jour l'interface utilisateur en conséquence.
+ *
+ * @param user_data Pointeur vers une structure `NetworkEvent`.
+ * @return gboolean `G_SOURCE_REMOVE` pour indiquer que la source ne doit pas être rappelée.
+ */
 static gboolean on_network_give_tour(gpointer user_data) {
     NetworkEvent *event = (NetworkEvent *)user_data;
     ui_handle_give_tour(event->state);
@@ -99,6 +177,16 @@ static gboolean on_network_give_tour(gpointer user_data) {
     return G_SOURCE_REMOVE;
 }
 
+
+/**
+ * @brief Callback GTK pour traiter un message de mise à jour du jeu.
+ *
+ * Cette fonction est appelée par le thread principal GTK pour traiter un message de mise à jour du jeu.
+ * Elle met à jour l'interface utilisateur avec le nombre de bâtonnets restants, le dernier mouvement et l'état du plateau.
+ *
+ * @param user_data Pointeur vers une structure `NetworkEvent`.
+ * @return gboolean `G_SOURCE_REMOVE` pour indiquer que la source ne doit pas être rappelée.
+ */
 static gboolean on_network_maj(gpointer user_data) {
     NetworkEvent *event = (NetworkEvent *)user_data;
     ui_handle_maj(event->state, event->data.maj.remaining, 
@@ -107,6 +195,16 @@ static gboolean on_network_maj(gpointer user_data) {
     return G_SOURCE_REMOVE;
 }
 
+
+/**
+ * @brief Callback GTK pour traiter un message de fin de partie.
+ *
+ * Cette fonction est appelée par le thread principal GTK pour traiter un message de fin de partie.
+ * Elle met à jour l'interface utilisateur avec le nom du gagnant.
+ *
+ * @param user_data Pointeur vers une structure `NetworkEvent`.
+ * @return gboolean `G_SOURCE_REMOVE` pour indiquer que la source ne doit pas être rappelée.
+ */
 static gboolean on_network_finish(gpointer user_data) {
     NetworkEvent *event = (NetworkEvent *)user_data;
     ui_handle_finish(event->state, event->data.finish.winner);
@@ -114,6 +212,15 @@ static gboolean on_network_finish(gpointer user_data) {
     return G_SOURCE_REMOVE;
 }
 
+/**
+ * @brief Callback GTK pour traiter un message de déconnexion.
+ *
+ * Cette fonction est appelée par le thread principal GTK pour traiter un message de déconnexion.
+ * Elle met à jour l'interface utilisateur en conséquence.
+ *
+ * @param user_data Pointeur vers une structure `NetworkEvent`.
+ * @return gboolean `G_SOURCE_REMOVE` pour indiquer que la source ne doit pas être rappelée.
+ */
 static gboolean on_network_deco(gpointer user_data) {
     NetworkEvent *event = (NetworkEvent *)user_data;
     ui_handle_deco(event->state);
@@ -121,6 +228,15 @@ static gboolean on_network_deco(gpointer user_data) {
     return G_SOURCE_REMOVE;
 }
 
+/**
+ * @brief Callback GTK pour traiter une erreur réseau.
+ *
+ * Cette fonction est appelée par le thread principal GTK pour traiter une erreur réseau.
+ * Elle affiche un message d'erreur dans l'interface utilisateur.
+ *
+ * @param user_data Pointeur vers une structure `NetworkEvent`.
+ * @return gboolean `G_SOURCE_REMOVE` pour indiquer que la source ne doit pas être rappelée.
+ */
 static gboolean on_network_error(gpointer user_data) {
     NetworkEvent *event = (NetworkEvent *)user_data;
     ui_handle_error(event->state, "Connexion perdue");
@@ -128,7 +244,15 @@ static gboolean on_network_error(gpointer user_data) {
     return G_SOURCE_REMOVE;
 }
 
-// Thread réseau qui écoute les messages du serveur
+/**
+ * @brief Fonction du thread réseau qui écoute les messages du serveur.
+ *
+ * Cette fonction est exécutée dans un thread séparé et écoute en continu les messages envoyés par le serveur.
+ * Elle traite chaque message reçu et planifie les callbacks GTK correspondants pour mettre à jour l'interface utilisateur.
+ *
+ * @param data Pointeur vers l'état de l'application (`AppState`).
+ * @return gpointer Toujours `NULL`.
+ */
 gpointer network_thread_func(gpointer data) {
     AppState *state = (AppState *)data;
     

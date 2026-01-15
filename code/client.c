@@ -3,7 +3,15 @@
 #include "ui_callbacks.h"
 #include "network.h"
 
-// Création de l'écran de connexion
+/**
+ * @brief Crée l'écran de connexion pour l'application.
+ *
+ * Cette fonction initialise et configure l'interface graphique de l'écran de connexion,
+ * incluant les champs pour l'adresse du serveur et le port, ainsi qu'un bouton de connexion.
+ *
+ * @param state Pointeur vers l'état de l'application.
+ * @return GtkWidget* Une boîte GTK contenant tous les éléments de l'écran de connexion.
+ */
 static GtkWidget* create_connect_screen(AppState *state) {
     GtkWidget *box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 20); // On créer une nouvelle box (définition de la variable box),
     // GTK_ORIENTATION_VERTICIAL signifie que les éléments ajouter seront empiler et espacer de 20 px
@@ -64,7 +72,15 @@ static GtkWidget* create_connect_screen(AppState *state) {
     return box; // Affiche l'écran
 }
 
-// Création de l'écran d'attente
+/**
+ * @brief Crée l'écran d'attente pour l'application.
+ *
+ * Cette fonction initialise et configure l'interface graphique de l'écran d'attente,
+ * qui s'affiche lorsqu'un joueur attend un adversaire.
+ *
+ * @param state Pointeur vers l'état de l'application.
+ * @return GtkWidget* Une boîte GTK contenant tous les éléments de l'écran d'attente.
+ */
 static GtkWidget* create_waiting_screen(AppState *state) {
     GtkWidget *box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 20); // On créer une nouvelle box (interface de chargement)
     // Centre la boîte et son contenue
@@ -84,7 +100,15 @@ static GtkWidget* create_waiting_screen(AppState *state) {
     return box; // Print l'écran (affichage)
 }
 
-// Création de l'écran de jeu
+/**
+ * @brief Crée l'écran de jeu pour l'application.
+ *
+ * Cette fonction initialise et configure l'interface graphique de l'écran de jeu,
+ * incluant le plateau, les boutons de mouvement, et l'historique des actions.
+ *
+ * @param state Pointeur vers l'état de l'application.
+ * @return GtkWidget* Une boîte GTK contenant tous les éléments de l'écran de jeu.
+ */
 static GtkWidget* create_game_screen(AppState *state) {
     // Dimension box
     GtkWidget *main_box = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 10); // Créer la boite
@@ -180,7 +204,17 @@ static GtkWidget* create_game_screen(AppState *state) {
     return main_box;
 }
 
-// Création de l'écran de fin
+
+/**
+ * @brief Point d'entrée principal de l'application.
+ *
+ * Cette fonction initialise GTK, crée la fenêtre principale, et configure les différents écrans
+ * de l'application (connexion, attente, jeu, fin).
+ *
+ * @param argc Nombre d'arguments en ligne de commande.
+ * @param argv Tableau des arguments en ligne de commande.
+ * @return int Code de retour de l'application.
+ */
 static GtkWidget* create_finish_screen(AppState *state) {
     GtkWidget *box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 20);
     gtk_widget_set_halign(box, GTK_ALIGN_CENTER);
